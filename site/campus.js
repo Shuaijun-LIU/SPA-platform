@@ -30,6 +30,8 @@ import { mailbox, workflows } from './workflows.js';
 import { coursework } from './modules/coursework.js';
 import { calendar, records } from './modules/planner.js';
 import { download } from './modules/files.js';
+import { courses } from './modules/courses.js';
+import { documents, workspaceSearch } from './modules/library.js';
 
 function account() {
   const p = state().profile;
@@ -108,6 +110,25 @@ function restoreAccount() {
 }
 function overview() {
   const s = state();
+  const cards = el('div', undefined, 'workspace-summary');
+  for (const [count, label, route] of [
+    [
+      s.canvas.filter((x) => x.kind === 'Assignment' && !x.done).length,
+      'Open assignments',
+      'canvas'
+    ],
+    [s.tasks.filter((x) => !x.done).length, 'Open tasks', 'tasks'],
+    [
+      s.mail.filter((x) => x.folder === 'Inbox' && !x.read).length,
+      'Unread email',
+      'mail'
+    ]
+  ]) {
+    const card = link('', '#' + route, 'summary-tile');
+    card.append(el('strong', String(count)), document.createTextNode(label));
+    cards.append(card);
+  }
+  panel.append(cards);
   toolbar(
     open('Add task', 'tasks/new'),
     open('Add event', 'agenda/new'),
@@ -290,9 +311,9 @@ function clubs(id) {
 }
 const nav = document.querySelector('#workspace-nav');
 for (const [key, label] of Object.entries(sections))
-  nav.append(link(label, '#' + key));
+  if (key !== 'search') nav.append(link(label, '#' + key));
 function render() {
-  const [key, id, mode] = location.hash.slice(1).split('/');
+  const [key, id, mode, detail] = location.hash.slice(1).split('/');
   const section = Object.hasOwn(sections, key) ? key : 'overview';
   state();
   feedback(storageNotice);
@@ -301,16 +322,20 @@ function render() {
     else item.removeAttribute('aria-current');
   }
   const active = nav.querySelector('[aria-current="page"]');
-  const bounds = nav.getBoundingClientRect();
-  const activeBounds = active.getBoundingClientRect();
-  if (activeBounds.right > bounds.right || activeBounds.left < bounds.left) {
-    nav.scrollLeft += activeBounds.left - bounds.left;
+  if (active && nav.scrollWidth > nav.clientWidth) {
+    const bounds = nav.getBoundingClientRect();
+    const activeBounds = active.getBoundingClientRect();
+    if (activeBounds.right > bounds.right || activeBounds.left < bounds.left)
+      nav.scrollLeft += activeBounds.left - bounds.left;
   }
   panel.replaceChildren();
   document.querySelector('#panel-title').textContent = sections[section];
   if (section === 'overview') overview();
+  if (section === 'search') workspaceSearch();
+  if (section === 'courses') courses(id, mode, detail);
+  if (section === 'files') documents(id, render);
   if (section === 'account') id === 'restore' ? restoreAccount() : account();
-  if (section === 'agenda') calendar(id, render);
+  if (section === 'agenda') calendar(id, render, mode);
   if (section === 'tasks' || section === 'notes') records(section, id, render);
   if (section === 'timetable') timetable(id);
   if (section === 'canvas') coursework(id, mode, render);
@@ -321,7 +346,22 @@ function render() {
 }
 window.addEventListener('hashchange', () => {
   render();
-  document.querySelector('#panel-title').focus();
+  if (location.hash !== '#search')
+    document.querySelector('#panel-title').focus();
+});
+document.addEventListener('keydown', (e) => {
+  if (
+    e.key !== '/' ||
+    e.ctrlKey ||
+    e.altKey ||
+    e.metaKey ||
+    e.target.closest('input,textarea,select,[contenteditable]')
+  )
+    return;
+  e.preventDefault();
+  if (location.hash === '#search')
+    document.querySelector('input[type="search"]')?.focus();
+  else go('search');
 });
 window.addEventListener('storage', (e) => {
   if (e.key === STORE && !panel.querySelector('form')) render();

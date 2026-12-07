@@ -30,9 +30,13 @@ export function row(title, subtitle, ...controls) {
   r.append(content, actions);
   return r;
 }
-// A label wraps its control so that generated inputs retain accessible names.
+// Keep control names separate from nested select options.
+let nextLabel = 0;
 export function field(label, name, value = '', config = {}) {
-  const wrapper = el('label', label, 'field');
+  const wrapper = el('label', undefined, 'field');
+  const caption = el('span', label);
+  caption.id = 'field-label-' + ++nextLabel;
+  wrapper.append(caption);
   let input;
   if (config.options) {
     input = el('select');
@@ -43,6 +47,7 @@ export function field(label, name, value = '', config = {}) {
     input.type = config.type || 'text';
   }
   input.name = name;
+  input.setAttribute('aria-labelledby', caption.id);
   if (input.type !== 'file') input.value = value;
   input.required = config.required !== false;
   if (config.maxlength || ['text', 'email', 'textarea'].includes(input.type))

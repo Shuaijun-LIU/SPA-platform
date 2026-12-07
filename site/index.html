@@ -2,37 +2,76 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Manage your courses, plans and everyday campus work in one student workspace.">
     <title>Student Personal Agent</title>
-    <link rel="stylesheet" href="css/home.css">
     <link rel="stylesheet" href="demo.css">
+    <link rel="stylesheet" href="platform.css">
 </head>
 <body class="home-page">
-    <header>
+    <header class="site-header">
         <div class="header-container">
-            <div class="logo">
-                <a href="index.html" class="wordmark">SPA</a>
-            </div>
-            <nav>
-                <a href="index.html">Home</a> <a href="campus.html">Workspace</a> <a href="chat.html">Assistant</a>
+            <a class="brand" href="index.html" aria-label="Student Personal Agent home"><img src="images/campus-mark.gif" alt="" width="78" height="35"></a>
+            <nav aria-label="Main navigation">
+                <a aria-current="page" href="index.html">Home</a>
+                <a href="campus.html">Workspace</a>
+                <a href="chat.html">Assistant</a>
             </nav>
         </div>
     </header>
-    <main id="content">
-        <div class="section section-light-gray">
-            <h1 class="first-section-text">Student Personal Agent</h1>
-            <p class="second-section-text welcome-message">Your classes, campus life and everyday admin in one place.</p>
-            <a class="role-button home-entry" href="campus.html">Open workspace</a>
-        </div>
-        <div class="section section-white">
-            <h2 class="first-section-text">Your campus workspace</h2>
-            <p class="second-section-text limited-width">Keep your timetable and assignments in one calendar. Take notes, manage your inbox, and follow campus applications and reimbursements from draft to decision.</p>
-            <p class="second-section-text"><a href="chat.html">Open the assistant</a></p>
-        </div>
-    </main>
-    <footer class="section-dark-gray">
-        <p>Student Personal Agent · <a href="https://github.com/Shuaijun-LIU/SPA-platform">Source</a></p>
-    </footer>
+    <main>
+        <section class="landing-hero">
+            <div class="landing-copy">
+                <p class="product-name">Student Personal Agent</p>
+                <h1>Campus life,<br>in one place.</h1>
+                <p class="hero-intro">Plan your semester, keep track of campus paperwork, and see what needs your attention today.</p>
+                <div class="hero-actions">
+                    <a class="platform-button" href="campus.html">Open workspace <span aria-hidden="true">↗</span></a>
+                    <a class="quiet-link" href="chat.html">Meet your assistant <span aria-hidden="true">→</span></a>
+                </div>
+            </div>
+            <div class="landing-image">
+                <img src="images/study-hall.webp" alt="Students working at long tables in a university library" fetchpriority="high">
+            </div>
+        </section>
 
+        <section class="landing-areas" aria-labelledby="areas-title">
+            <h2 id="areas-title">Your campus workspace</h2>
+            <div class="area-grid">
+                <article class="area">
+                    <img src="images/study-desk.webp" alt="" loading="lazy">
+                    <div class="area-copy">
+                        <h3>Classes &amp; assignments</h3>
+                        <p>Bring deadlines, course notes and grades into one place.</p>
+                        <a class="quiet-link" href="campus.html#courses">Open Courses <span aria-hidden="true">→</span></a>
+                    </div>
+                </article>
+                <article class="area">
+                    <img src="images/study-group.webp" alt="" loading="lazy">
+                    <div class="area-copy">
+                        <h3>Clubs &amp; events</h3>
+                        <p>Save upcoming events and see your RSVPs alongside class.</p>
+                        <a class="quiet-link" href="campus.html#clubs">Open Clubs <span aria-hidden="true">→</span></a>
+                    </div>
+                </article>
+                <article class="area area-admin">
+                    <div class="area-copy">
+                        <h3>Campus paperwork</h3>
+                        <p>Keep applications, receipts and their status together.</p>
+                        <a class="quiet-link" href="campus.html#requests">Open Applications <span aria-hidden="true">→</span></a>
+                    </div>
+                    <div class="area-actions">
+                        <a href="campus.html#expenses">Expenses</a>
+                        <a href="campus.html#files">Documents</a>
+                        <a href="campus.html#mail">Inbox</a>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </main>
+    <footer class="platform-footer">
+        <p>Student Personal Agent</p>
+        <a href="https://github.com/Shuaijun-LIU/SPA-platform">Source</a>
+    </footer>
 </body>
 </html>

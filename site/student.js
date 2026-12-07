@@ -3,14 +3,17 @@ export const STORE = 'spa.workspace.v1';
 const STUDENT_SERVICES_EMAIL = 'student-services@campus.example';
 export const sections = {
   overview: 'Overview',
+  search: 'Search',
   agenda: 'Calendar',
   tasks: 'Tasks',
   timetable: 'Timetable',
+  courses: 'Courses',
   canvas: 'Coursework',
   notes: 'Notebook',
   mail: 'Inbox',
   requests: 'Applications',
   expenses: 'Expenses',
+  files: 'Documents',
   clubs: 'Clubs',
   account: 'Account'
 };
@@ -143,6 +146,37 @@ function seed() {
     requests: [],
     expenses: [],
     budget: 450,
+    courses: [
+      {
+        id: 'web',
+        code: 'CS 601',
+        title: 'Web development',
+        term: 'Current semester',
+        instructor: '',
+        credits: 4,
+        portal: ''
+      },
+      {
+        id: 'database',
+        code: 'CS 669',
+        title: 'Database design',
+        term: 'Current semester',
+        instructor: '',
+        credits: 4,
+        portal: ''
+      }
+    ],
+    grades: [
+      {
+        id: 'web-quiz',
+        courseId: 'web',
+        title: 'First quiz',
+        earned: 18,
+        possible: 20,
+        weight: 10
+      }
+    ],
+    files: [],
     events: [
       {
         id: 'office-hours',
@@ -176,6 +210,10 @@ function seed() {
   };
 }
 const recordFields = {
+  courses: ['code', 'title', 'term', 'instructor', 'portal'],
+  grades: ['courseId', 'title'],
+  files: ['title', 'category', 'date'],
+
   classes: ['title', 'start', 'end', 'room'],
   canvas: ['title', 'course', 'date', 'time', 'kind', 'body'],
   clubs: ['title', 'event', 'date', 'time', 'place'],
@@ -198,6 +236,29 @@ function validAttachment(file) {
       file.data.length % 4 === 0)
   );
 }
+function upgrade(s) {
+  if (s.courses == null) {
+    const codes = [
+      ...new Set(
+        (Array.isArray(s.canvas) ? s.canvas : [])
+          .map((item) => item?.course)
+          .filter((code) => typeof code === 'string' && code.trim())
+      )
+    ];
+    s.courses = codes.map((code, index) => ({
+      id: 'existing-course-' + index,
+      code,
+      title: 'Course details',
+      term: 'Current semester',
+      instructor: '',
+      credits: 0,
+      portal: ''
+    }));
+  }
+  s.grades ??= [];
+  s.files ??= [];
+  return s;
+}
 export function parseBackup(raw) {
   const invalid = () => new Error('Choose a valid backup exported from SPA.');
   if (raw.length > 3500000) throw invalid();
@@ -215,6 +276,7 @@ export function parseBackup(raw) {
     s.budget < 0
   )
     throw invalid();
+  upgrade(s);
   for (const [collection, fields] of Object.entries(recordFields)) {
     const rows = s[collection];
     if (
@@ -244,7 +306,19 @@ export function parseBackup(raw) {
         !Array.isArray(r.history) ||
         !r.history.every((h) => textFields(h, ['status', 'date']))
     ) ||
-    s.expenses.some((r) => !Number.isFinite(r.amount) || r.amount <= 0)
+    s.expenses.some((r) => !Number.isFinite(r.amount) || r.amount <= 0) ||
+    s.courses.some((c) => !Number.isFinite(c.credits) || c.credits < 0) ||
+    s.grades.some(
+      (g) =>
+        [g.earned, g.possible, g.weight].some((v) => !Number.isFinite(v)) ||
+        g.possible <= 0 ||
+        g.earned < 0 ||
+        g.earned > g.possible ||
+        g.weight <= 0 ||
+        g.weight > 100 ||
+        !s.courses.some((c) => c.id === g.courseId)
+    ) ||
+    s.files.some((f) => !f.file)
   )
     throw invalid();
   return s;
@@ -255,7 +329,7 @@ export function state() {
   if (storageNotice) return memory;
   try {
     const raw = localStorage.getItem(STORE);
-    if (raw) return JSON.parse(raw);
+    if (raw) return upgrade(JSON.parse(raw));
     memory = seed();
     localStorage.setItem(STORE, JSON.stringify(memory));
   } catch {

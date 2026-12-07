@@ -45,7 +45,8 @@ async function main() {
         await fs.mkdir(screenshots, { recursive: true });
         await page.screenshot({
           path: screenshots + '/' + name + '.png',
-          animations: 'disabled'
+          animations: 'disabled',
+          fullPage: name === 'home'
         });
       }
     };
@@ -62,12 +63,26 @@ async function main() {
 
     await page.goto(base);
     await page
-      .getByRole('heading', { level: 1, name: 'Student Personal Agent' })
+      .getByRole('heading', { level: 1, name: 'Campus life, in one place.' })
       .waitFor();
     assert.doesNotMatch(
       await page.locator('body').innerText(),
       /Boston University|\bBU\b/i
     );
+    assert.ok(
+      await page
+        .locator('.brand img')
+        .evaluate((img) => img.complete && img.naturalWidth > 0)
+    );
+    assert.ok(
+      await page
+        .locator('.landing-image img')
+        .evaluate((img) => img.complete && img.naturalWidth > 0)
+    );
+    await page.locator('.area img').evaluateAll(async (images) => {
+      for (const img of images) img.loading = 'eager';
+      await Promise.all(images.map((img) => img.decode()));
+    });
     await shot('home');
     await follow('Open workspace');
     await page.getByRole('heading', { name: 'Coming up' }).waitFor();
@@ -90,6 +105,15 @@ async function main() {
     await fill('End time', '17:30');
     await click('Save event');
     await show('Meet study partners');
+    await follow('Month view');
+    await page.locator('.month-grid .month-cell[aria-current]').waitFor();
+    await show('Meet study partners');
+    await follow('Next month');
+    await page.locator('.month-grid .month-cell[aria-current]').waitFor();
+    await follow('Previous month');
+    await show('Meet study partners');
+    await shot('month');
+    await follow('Week view');
     const calendar = await save('Export calendar');
     assert.ok(
       calendar.includes('SUMMARY:Meet study partners') &&
@@ -216,6 +240,10 @@ async function main() {
     await fill('Search mail', 'Poster supplies');
     await show('Poster supplies · Reimbursed');
     await follow('Read');
+    await click('Star message');
+    await visit('mail/Starred');
+    await show('Poster supplies · Reimbursed');
+    await follow('Read');
     await follow('Create follow-up task');
     assert.match(
       await page.getByLabel('Title', { exact: true }).inputValue(),
@@ -245,6 +273,50 @@ async function main() {
     await show('Practice run');
     console.log(
       'PASS mail search, mail-to-task, draft and local send, custom club event and RSVP'
+    );
+
+    await visit('courses/web');
+    await show('90.0%');
+    await follow('Add result');
+    await fill('Assessment', 'Midterm');
+    await fill('Points earned', '75');
+    await fill('Points possible', '100');
+    await fill('Course weight (%)', '95');
+    await click('Save result');
+    await show('Course assessment weights may total at most 100%.');
+    await fill('Course weight (%)', '30');
+    await click('Save result');
+    await show('78.8%');
+    await follow('New course note');
+    assert.equal(
+      await page.getByLabel('Course or tag', { exact: true }).inputValue(),
+      'CS 601'
+    );
+    await fill('Title', 'Midterm corrections');
+    await fill('Note', 'Review weighted calculations.');
+    await click('Save note');
+    await visit('courses/web');
+    await show('Midterm corrections');
+    await shot('course');
+    await visit('files');
+    await show('Poster supplies');
+    await show('Design reflection');
+    await follow('Add document');
+    await fill('Document title', 'Enrollment letter');
+    await page.getByLabel('Category', { exact: true }).selectOption('Personal');
+    await attach('File', 'letter.txt', 'Enrollment confirmed.');
+    await click('Save document');
+    await show('Enrollment letter');
+    await page.keyboard.press('/');
+    await fill('Search the workspace', 'Enrollment');
+    await follow('Open');
+    await page.getByRole('heading', { name: 'Enrollment letter' }).waitFor();
+    assert.equal(await save('Download'), 'Enrollment confirmed.');
+    await page.goto(base + 'chat.html');
+    await ask('What are my grades for CS 601?');
+    await page.locator('.message.bot').last().getByText(/78.8%/).waitFor();
+    console.log(
+      'PASS course linkage, weighted grades, attachment collection, search shortcut, and assistant grade query'
     );
 
     await page.goto(base + 'chat.html');
@@ -277,6 +349,8 @@ async function main() {
       true
     );
     assert.equal(json.expenses[0].status, 'Reimbursed');
+    assert.ok(json.files.some((f) => f.title === 'Enrollment letter'));
+    assert.ok(json.grades.some((g) => g.title === 'Midterm'));
     page.once('dialog', (d) => d.accept());
     await click('Reset sample workspace');
     assert.equal(
@@ -325,6 +399,29 @@ async function main() {
       .getByText(/unread emails/)
       .waitFor();
     await shot('assistant');
+    const legacy = JSON.parse(backup);
+    delete legacy.courses;
+    delete legacy.grades;
+    delete legacy.files;
+    await visit('account/restore');
+    await attach(
+      'SPA backup',
+      'spa-older-workspace.json',
+      JSON.stringify(legacy),
+      'application/json'
+    );
+    page.once('dialog', (d) => d.accept());
+    await click('Restore workspace');
+    await page.getByLabel('Preferred name', { exact: true }).waitFor();
+    assert.equal(
+      await page.getByLabel('Preferred name', { exact: true }).inputValue(),
+      'Jordan'
+    );
+    await visit('courses');
+    await show('CS 601 · Course details');
+    console.log(
+      'PASS older backup retains profile and links its existing coursework to a course'
+    );
     assert.deepEqual(errors, []);
     assert.ok(
       requests.every(

@@ -1,3 +1,4 @@
+import { gradeSummary } from './modules/courses.js';
 import {
   agenda,
   dateLabel,
@@ -12,6 +13,7 @@ export const prompts = [
   'Give me my daily briefing',
   'Add task: Read chapter 4',
   'Show my assignments',
+  'Show my grades',
   'What classes do I have tomorrow?',
   'Plan event: Study group',
   'Show my unread email',
@@ -180,6 +182,41 @@ export function respond(input) {
       ['Open inbox', 'mail']
     );
   }
+  if (/\bgrade|成绩/.test(q)) {
+    const found = s.courses.filter((c) => q.includes(c.code.toLowerCase()));
+    const choices = found.length ? found : s.courses;
+    return reply(
+      fmt(
+        'Recorded grades:',
+        choices.map((c) => {
+          const score = gradeSummary(s, c.id);
+          return (
+            c.code +
+            ' · ' +
+            (score
+              ? score.average.toFixed(1) +
+                '% across ' +
+                Number(score.weight.toFixed(2)) +
+                '% of course weight'
+              : 'No results yet')
+          );
+        }),
+        'Add a course to start tracking grades.'
+      ),
+      ...choices.slice(0, 3).map((c) => [c.code, 'courses/' + c.id]),
+      ['Open courses', 'courses']
+    );
+  }
+  if (/document|my files|文件/.test(q))
+    return reply(
+      'Your course, application and expense attachments are in Documents.',
+      ['Open documents', 'files']
+    );
+  if (/search (my|the) workspace|全局搜索/.test(q))
+    return reply('Search courses, assignments, email and other records.', [
+      'Search workspace',
+      'search'
+    ]);
   if (/canvas|assignment|coursework|homework|作业/.test(q)) {
     if (/import/.test(q))
       return reply('Select a Canvas calendar file saved on your device.', [
