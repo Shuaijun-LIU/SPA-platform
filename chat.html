@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Student Personal Agent</title>
+    <link rel="stylesheet" href="css/chat.css">
+    <link rel="stylesheet" href="demo.css">
+</head>
+<body class="student-page">
+    <header>
+        <div class="header-container">
+            <div class="logo">
+                <a href="index.html" class="wordmark">SPA</a>
+            </div>
+            <nav>
+                <a href="index.html">Home</a> <a href="campus.html">Workspace</a> <a href="chat.html">Assistant</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <h1>Student Personal Agent</h1>
+        <div class="chat-container" id="chatbox" role="log" aria-label="Conversation"></div>
+        <form class="input-container" id="ask">
+            <input disabled type="text" id="question" aria-label="Your question" placeholder="Send a message" autocomplete="off" required maxlength="1200">
+            <button disabled class="send-btn" aria-label="Send"><img src="images/send-icon.png" alt=""></button>
+        </form>
+        <button disabled type="button" id="toggle-sidebar" aria-controls="sidebar" aria-expanded="false">Get Some Advice</button>
+    </main>
+    <aside class="sidebar" id="sidebar" aria-labelledby="advice-title" inert>
+        <div class="toolbar"><h2 id="advice-title">Example Questions</h2><button id="close" aria-label="Close suggestions">Close</button></div>
+        <div class="questions-tips" id="questions-list"></div>
+    </aside>
+    <footer class="section-dark-gray">
+        <p>Student Personal Agent · <a href="https://github.com/Shuaijun-LIU/SPA-platform/tree/7fb2f1593e072f42c2df862c5245bf711e4452b2">Source</a></p>
+    </footer>
+    <script type="module" src="chat.js"></script>
+</body>
+</html>
