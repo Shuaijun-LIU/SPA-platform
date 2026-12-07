@@ -6,15 +6,16 @@
     <title>Workspace · SPA</title>
     <link rel="stylesheet" href="css/chat.css">
     <link rel="stylesheet" href="demo.css">
+    <link rel="stylesheet" href="platform.css">
 </head>
 <body class="student-page">
-    <header>
+    <header class="site-header">
         <div class="header-container">
-            <div class="logo">
-                <a href="index.html" class="wordmark">SPA</a>
-            </div>
-            <nav>
-                <a href="index.html">Home</a> <a href="campus.html">Workspace</a> <a href="chat.html">Assistant</a>
+            <a class="brand" href="index.html" aria-label="Student Personal Agent home"><img src="images/campus-mark.gif" alt="" width="78" height="35"></a>
+            <nav aria-label="Main navigation">
+                <a href="index.html">Home</a>
+                <a aria-current="page" href="campus.html">Workspace</a>
+                <a href="chat.html">Assistant</a>
             </nav>
         </div>
     </header>
@@ -22,13 +23,14 @@
     <main class="campus workspace">
         <nav id="workspace-nav" aria-label="Workspace"></nav>
         <div class="workspace-content">
-            <div class="campus-heading"><h1 id="panel-title" tabindex="-1">Overview</h1></div>
+            <div class="campus-heading"><h1 id="panel-title" tabindex="-1">Overview</h1><a class="search-link" href="#search">Search workspace <kbd>/</kbd></a></div>
             <p id="notice" role="status"></p>
             <section id="panel" aria-labelledby="panel-title"></section>
         </div>
     </main>
-    <footer class="section-dark-gray">
-        <p>Student Personal Agent · <a href="https://github.com/Shuaijun-LIU/SPA-platform/tree/7fb2f1593e072f42c2df862c5245bf711e4452b2">Source</a></p>
+    <footer class="platform-footer">
+        <p>Student Personal Agent</p>
+        <a href="https://github.com/Shuaijun-LIU/SPA-platform/tree/d94ca7a965b2385a055074cf5ec31cd5c4dc5d03">Source</a>
     </footer>
     <script type="module" src="campus.js"></script>
 </body>

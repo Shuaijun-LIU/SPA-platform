@@ -272,7 +272,7 @@ export function workflows(kind, id, mode, refresh) {
   panel.append(trail);
 }
 
-const folders = ['Inbox', 'Drafts', 'Sent', 'Archive'];
+const folders = ['Inbox', 'Starred', 'Drafts', 'Sent', 'Archive'];
 export function mailbox(id, mode, refresh) {
   const s = state();
   if (!id || folders.includes(id)) {
@@ -294,7 +294,7 @@ export function mailbox(id, mode, refresh) {
       list.replaceChildren();
       const messages = s.mail.filter(
         (m) =>
-          m.folder === folder &&
+          (folder === 'Starred' ? m.starred : m.folder === folder) &&
           [m.subject, m.body, m.from, m.to].some((value) =>
             value.toLowerCase().includes(needle)
           )
@@ -403,6 +403,15 @@ export function mailbox(id, mode, refresh) {
       'button-link'
     )
   ];
+  controls.push(
+    action(msg.starred ? 'Remove star' : 'Star message', () => {
+      change((st) => {
+        const mail = st.mail.find((m) => m.id === id);
+        if (mail) mail.starred = !msg.starred;
+      });
+      refresh();
+    })
+  );
   if (msg.link) controls.push(open('Open related item', msg.link));
   if (msg.folder !== 'Sent') {
     controls.push(open('Reply', 'mail/' + id + '/reply'));

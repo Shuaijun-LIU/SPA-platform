@@ -46,6 +46,7 @@ export function recordEditor(type, id, refresh) {
   const entry = current || {
     ...config.defaults,
     title: prefill('title'),
+    course: prefill('course'),
     date: prefill('date') || day()
   };
   const fields = [field('Title', 'title', entry.title)];
@@ -251,7 +252,74 @@ function ics(entries) {
     .concat('END:VCALENDAR', '')
     .join('\r\n');
 }
-export function calendar(id, refresh) {
+function monthView(id, selection) {
+  const current = id === 'month' ? day().slice(0, 7) : id.slice(6);
+  const [year, month] = current.split('-').map(Number);
+  const first = new Date(year, month - 1, 1),
+    last = new Date(year, month, 0).getDate();
+  const utcDay = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const distance = Math.round((utcDay(first) - utcDay(new Date())) / 86400000);
+  const events = agenda(state(), last, distance);
+  const makeRoute = (delta) =>
+    'agenda/month-' + day(0, new Date(year, month - 1 + delta, 1)).slice(0, 7);
+  const date =
+    selection?.startsWith(current + '-') &&
+    Number(selection.slice(-2)) >= 1 &&
+    Number(selection.slice(-2)) <= last
+      ? selection
+      : day().startsWith(current)
+        ? day()
+        : current + '-01';
+  toolbar(
+    open('Week view', 'agenda'),
+    open('Previous month', makeRoute(-1)),
+    open('Next month', makeRoute(1)),
+    open('Add event', 'agenda/new'),
+    action('Export calendar', () =>
+      download('spa-calendar.ics', ics(events), 'text/calendar;charset=utf-8')
+    )
+  );
+  panel.append(
+    el(
+      'h2',
+      first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    )
+  );
+  const grid = el('div', undefined, 'month-grid');
+  const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  for (const name of weekdays) grid.append(el('span', name, 'month-weekday'));
+  for (let i = 0; i < (first.getDay() + 6) % 7; i++) grid.append(el('span'));
+  let selected;
+  for (let d = 1; d <= last; d++) {
+    const when = current + '-' + String(d).padStart(2, '0');
+    const count = events.filter((e) => e.date === when).length;
+    const cell = link(String(d), '#' + makeRoute(0) + '/' + when, 'month-cell');
+    cell.setAttribute(
+      'aria-label',
+      dateLabel(when) + ' · ' + count + (count === 1 ? ' event' : ' events')
+    );
+    if (when === date) {
+      cell.setAttribute('aria-current', 'date');
+      selected = cell;
+    }
+    if (count) cell.append(el('span', String(count), 'month-count'));
+    grid.append(cell);
+  }
+  panel.append(grid);
+  const heading = el('h3', dateLabel(date));
+  heading.className = 'month-day-label';
+  panel.append(heading);
+  const selectedEvents = events.filter((e) => e.date === date);
+  if (!selectedEvents.length)
+    panel.append(el('p', 'No events for the selected day.'));
+  for (const e of selectedEvents)
+    panel.append(row(e.title, e.time + ' · ' + e.source, open('View', e.link)));
+  if (selection)
+    requestAnimationFrame(() => selected.focus({ preventScroll: true }));
+}
+export function calendar(id, refresh, selection) {
+  if (id === 'month' || /^month-\d{4}-(0[1-9]|1[0-2])$/.test(id || ''))
+    return monthView(id, selection);
   if (id && !/^week-?-?\d+$/.test(id))
     return recordEditor('events', id, refresh);
   const index = id ? Math.max(-52, Math.min(52, Number(id.slice(4)))) : 0;
@@ -260,6 +328,7 @@ export function calendar(id, refresh) {
   toolbar(
     open('Previous week', 'agenda/week' + (index - 1)),
     open('This week', 'agenda'),
+    open('Month view', 'agenda/month'),
     open('Next week', 'agenda/week' + (index + 1)),
     open('Add event', 'agenda/new'),
     action('Export calendar', () =>
